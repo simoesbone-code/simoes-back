@@ -13,7 +13,7 @@ const app = express();
 // 🔐 CORS (antes de tudo)
 app.use(
   cors({
-    origin: ["http://localhost:3000", "https://simoesbone.netlify.app"],
+    origin: ["http://localhost:3000", "https://simoesatacado.vercel.app"],
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   }),
