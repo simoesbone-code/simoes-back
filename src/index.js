@@ -7,6 +7,7 @@ dotenv.config();
 import routerUser from "../src/controllers/user";
 import routerProduct from "../src/controllers/product";
 import routerBanner from "./controllers/banner.js";
+import routerCategory from "./controllers/category.js";
 
 const app = express();
 
@@ -24,10 +25,10 @@ app.options("*", cors());
 
 // 🔐 JSON APENAS para auth
 app.use("/auth", express.json(), routerUser);
-
-// 📦 Upload / produtos SEM json parser
 app.use("/product", express.json(), routerProduct);
+
 app.use("/banner", routerBanner);
+app.use("/category", routerCategory);
 
 // rota teste
 app.get("/", (_, res) => res.send("API OK"));
