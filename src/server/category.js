@@ -1,6 +1,7 @@
 import { databaseConnection } from "../utils/database.js";
 import cloudinary from "../utils/cloudinary.js";
 import Category from "../models/category.js";
+import Product from "../models/product.js";
 
 export const createCategory = async (image, category) => {
   console.log("➡️ Iniciando createCategory");
@@ -16,8 +17,10 @@ export const createCategory = async (image, category) => {
     throw new Error("Nome da categoria não enviado");
   }
 
+  const normalizedCategory = category.trim();
+
   const categoryExists = await Category.findOne({
-    category: category.trim(),
+    category: normalizedCategory,
   });
 
   if (categoryExists) {
@@ -42,7 +45,7 @@ export const createCategory = async (image, category) => {
     console.log("✅ Upload Cloudinary concluído");
 
     const newCategory = await Category.create({
-      category: category.trim(),
+      category: normalizedCategory,
       image: {
         url: result.secure_url,
         filename: image.originalname,
@@ -78,6 +81,8 @@ export const updateCategory = async (id, image, category) => {
     throw new Error("Nome da categoria não enviado");
   }
 
+  const normalizedCategory = category.trim();
+
   const existingCategory = await Category.findById(id);
 
   if (!existingCategory) {
@@ -85,7 +90,7 @@ export const updateCategory = async (id, image, category) => {
   }
 
   const duplicateCategory = await Category.findOne({
-    category: category.trim(),
+    category: normalizedCategory,
     _id: { $ne: id },
   });
 
@@ -125,7 +130,7 @@ export const updateCategory = async (id, image, category) => {
     const updatedCategory = await Category.findByIdAndUpdate(
       id,
       {
-        category: category.trim(),
+        category: normalizedCategory,
         image: updatedImage,
       },
       { new: true },
@@ -141,15 +146,46 @@ export const updateCategory = async (id, image, category) => {
 };
 
 export const deleteCategory = async (id) => {
+  console.log("➡️ Iniciando deleteCategory");
+
   await databaseConnection();
+  console.log("✅ MongoDB conectado");
 
-  const category = await Category.findById(id);
-  if (!category) throw new Error("Categoria não encontrada");
-
-  if (category.image && category.image.public_id) {
-    await cloudinary.uploader.destroy(category.image.public_id);
+  if (!id) {
+    throw new Error("ID da categoria não informado");
   }
 
-  await Category.findByIdAndDelete(id);
-  return category;
+  const category = await Category.findById(id);
+
+  if (!category) {
+    throw new Error("Categoria não encontrada");
+  }
+
+  const hasProducts = await Product.exists({
+    category: category.category,
+  });
+
+  if (hasProducts) {
+    throw new Error(
+      "Não é possível excluir a categoria porque existem produtos vinculados a ela",
+    );
+  }
+
+  try {
+    if (category.image && category.image.public_id) {
+      await cloudinary.uploader.destroy(category.image.public_id);
+    }
+
+    await Category.findByIdAndDelete(id);
+
+    console.log("✅ Categoria excluída com sucesso");
+
+    return {
+      message: "Categoria deletada com sucesso",
+      category,
+    };
+  } catch (error) {
+    console.error("🔥 ERRO FINAL:", error);
+    throw new Error(`Erro interno ao deletar categoria: ${error.message}`);
+  }
 };

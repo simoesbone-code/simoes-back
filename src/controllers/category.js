@@ -52,6 +52,19 @@ router.delete("/delete-category/:id", async (req, res) => {
     const category = await deleteCategory(req.params.id);
     res.status(200).json(category);
   } catch (error) {
+    if (
+      error.message === "Categoria não encontrada"
+    ) {
+      return res.status(404).json({ message: error.message });
+    }
+
+    if (
+      error.message ===
+      "Não é possível excluir a categoria porque existem produtos vinculados a ela"
+    ) {
+      return res.status(400).json({ message: error.message });
+    }
+
     res.status(500).json({ message: error.message });
   }
 });
